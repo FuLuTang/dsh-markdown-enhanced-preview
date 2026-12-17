@@ -42,8 +42,14 @@ if [ "$DRY" -eq 0 ]; then
       let s = ""
       process.stdin.on("data", d => s += d).on("end", () => {
         try {
-          const list = JSON.parse(s)
-          process.exit(Array.isArray(list) && list.some(m => m.name === process.argv[1]) ? 0 : 1)
+          const raw = JSON.parse(s)
+          const list = Array.isArray(raw) ? raw : (raw ? [raw] : [])
+          // `npm view maintainers --json` returns strings like "name <email>";
+          // some npm versions return objects with a name field instead.
+          const names = list.map(m => typeof m === "string"
+            ? m.trim().split(/\s+/)[0]
+            : (m && typeof m.name === "string" ? m.name : ""))
+          process.exit(names.includes(process.argv[1]) ? 0 : 1)
         } catch { process.exit(1) }
       })
     ' "$ME"; then
