@@ -2,6 +2,8 @@
 
 DSH 右侧栏 Markdown 文件预览增强插件：默认 DSH 渲染 + 图表 / 目录 / Citation / 图片灯箱，并可切换 markstream-vue 基础渲染器。
 
+仓库：[unknown3310v0/dsh-markdown-enhanced-preview](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview) · [问题反馈](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview/issues)
+
 ![Markdown 增强预览示意：图表、代码块、标题目录、渲染器切换与图片灯箱](docs/preview.svg)
 
 ## 安装
