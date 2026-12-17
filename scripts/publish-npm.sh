@@ -101,9 +101,17 @@ fi
 
 # New packages can take a while to appear. Verify the exact version, never the
 # dist-tag: latest stays on the previous version until the new one is indexed.
-echo "==> Verify $NAME@$VERSION on the registry (up to 3 minutes)"
+VALIDATING=0
+if grep -Eqi "being processed|may take a few minutes" "$PUBLISH_LOG"; then
+  VALIDATING=1
+  WAIT_ITERATIONS=120   # 20 minutes at 10s
+  echo "==> npm accepted the upload and is still processing it; verification may take up to 20 minutes"
+else
+  WAIT_ITERATIONS=18    # 3 minutes at 10s
+  echo "==> Verify $NAME@$VERSION on the registry (up to 3 minutes)"
+fi
 HAS_VERSION=0
-for i in $(seq 1 36); do
+for i in $(seq 1 "$WAIT_ITERATIONS"); do
   HAS_VERSION=$(curl -sf "https://registry.npmjs.org/$NAME" | node -e '
     let s = ""
     process.stdin.on("data", d => s += d).on("end", () => {
@@ -113,11 +121,15 @@ for i in $(seq 1 36); do
       } catch { process.stdout.write("0") }
     })' "$VERSION" 2>/dev/null || echo 0)
   [ "$HAS_VERSION" = "1" ] && break
-  echo "    version $VERSION is not visible yet; retrying in 5s ($i/36)"
-  sleep 5
+  if [ $(( (i - 1) % 6 )) -eq 0 ]; then
+    echo "    version $VERSION is not visible yet; npm may still be validating (check $i/$WAIT_ITERATIONS)"
+  fi
+  sleep 10
 done
 if [ "$HAS_VERSION" != "1" ]; then
-  echo "!! $VERSION is not on the registry; do not treat this as a successful publish."
+  echo "!! $VERSION is still not visible; do not treat this as a confirmed publish."
+  echo "   npm may still be validating a first publication. Check again later:"
+  echo "     npm view $NAME@$VERSION version --registry $REGISTRY"
   echo "   If npm reported a staged-publishing 409, approve the version with:"
   echo "     npx npm@latest stage list $NAME"
   exit 1

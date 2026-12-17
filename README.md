@@ -153,4 +153,6 @@ NPM_OTP=123456 ./scripts/publish-npm.sh   # 账号开启发布 2FA 时传一次�
 npm view dsh-markdown-enhanced-preview@<version> version --registry https://registry.npmjs.org
 ```
 
+首次发布时 npm 可能先异步校验，包页与 `latest` 会晚几分钟才出现；脚本检测到 npm 的 processing 提示后最多等待 20 分钟。npm 为新包创建的 `0.0.0-stage` 是占位版本，不要 `unpublish`，正常安装会使用 `latest` 指向的正式版本。
+
 > 移动插件目录后，必须先用 `remove_bundle` 移除，再用新路径 `install_bundle`；直接 `mv` 会留下悬空的 `link:` 链接。
