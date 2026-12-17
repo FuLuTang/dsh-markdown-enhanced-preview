@@ -1,0 +1,66 @@
+{
+  "name": "dsh-markdown-enhanced-preview",
+  "version": "0.1.0",
+  "description": "Enhanced Markdown preview for the DSH right sidebar: DSH rendering with diagram, outline, citation and image-lightbox enhancements, plus a markstream-vue base renderer switch.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "docs"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node scripts/test.mjs",
+    "prepack": "npm run build && npm test"
+  },
+  "license": "MIT",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "markdown",
+    "markdown-preview",
+    "mermaid",
+    "plantuml"
+  ],
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
+    }
+  },
+  "dependencies": {
+    "katex": "^0.16.47",
+    "markstream-vue": "2.0.37",
+    "vue": "^3.5.13",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

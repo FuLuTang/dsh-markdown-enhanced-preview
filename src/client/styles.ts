@@ -1,0 +1,285 @@
+/**
+ * Styles for the enhanced document body and its toolbar control.
+ *
+ * Every colour comes from a host theme token (`--dsw-alias-*`), so light/dark
+ * switching follows the application. markstream-vue's own stylesheet is
+ * injected separately from the bundled CSS text; this sheet only overrides the
+ * parts that must match the DSH document palette.
+ */
+export const STYLE_ID = 'dsh-markdown-enhanced-preview/styles'
+export const MARKSTREAM_STYLE_ID = 'dsh-markdown-enhanced-preview/markstream'
+
+export const CSS = `
+.mep-document {
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: var(--dsw-font, inherit);
+  color: var(--dsw-alias-label-primary);
+  white-space: normal;
+}
+
+/* ---------- toolbar action (inside the document header) ---------- */
+.mep-tool {
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mep-tool:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.mep-tool:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.mep-tool:disabled { opacity: 0.6; cursor: default; }
+.mep-tool:disabled:hover { background: transparent; color: var(--dsw-alias-label-secondary); }
+
+.mep-toc-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+  pointer-events: none;
+}
+.mep-toc-controls { position: relative; pointer-events: auto; }
+.mep-toc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mep-toc-toggle:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.mep-toc-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.mep-toc-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  min-width: 160px;
+  max-width: min(280px, 70vw);
+  max-height: 50vh;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.mep-toc-item {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mep-toc-item:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+
+/* ---------- frontmatter ---------- */
+.mep-frontmatter {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mep-frontmatter-row { display: flex; gap: 8px; padding: 1px 0; }
+.mep-frontmatter-key {
+  flex: 0 0 auto;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+.mep-frontmatter-value { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mep-frontmatter-source {
+  margin: 0;
+  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  white-space: pre-wrap;
+}
+
+/* ---------- engines / diagram blocks ---------- */
+.mep-content { min-width: 0; white-space: normal; }
+.mep-empty { color: var(--dsw-alias-label-secondary); font-size: 13px; padding: 10px 0; }
+.mep-engine-note { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; padding: 2px 0 8px; }
+.mep-diagram { margin: 8px 0; max-width: 100%; overflow: auto; }
+.mep-diagram svg { display: block; max-width: 100%; height: auto; }
+.mep-diagram-plantuml img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 6px; }
+.mep-diagram-loading { color: var(--dsw-alias-label-secondary); font-size: 12px; padding: 6px 0; }
+.mep-diagram-failure { margin: 8px 0; }
+.mep-diagram-note { color: var(--dsw-alias-state-warn-primary); font-size: 12px; line-height: 1.5; padding: 2px 0 4px; }
+
+/* ---------- citation links (ordinary Markdown links with our fragment) ---------- */
+.mep-content a[href*="dsh-citation="] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  padding: 0 0.25em;
+  margin: 0 0.1em;
+  vertical-align: text-bottom;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-brand-primary);
+  font-size: 0.78em;
+  line-height: 1;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mep-content a[href*="dsh-citation="]:hover { background: var(--dsw-alias-bg-layer-2); }
+
+/* ---------- toast / image lightbox ---------- */
+.mep-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 10001;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.mep-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+  cursor: zoom-out;
+}
+.mep-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  cursor: default;
+}
+.mep-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mep-lightbox-close:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+
+/* ---------- markstream-vue overrides (token-based) ---------- */
+.mep-document .markstream-vue {
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-markdown-base);
+  word-break: break-word;
+}
+.mep-document .markstream-vue h1,
+.mep-document .markstream-vue h2,
+.mep-document .markstream-vue h3,
+.mep-document .markstream-vue h4 {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  margin: 1.2em 0 0.5em;
+  line-height: 1.35;
+}
+.mep-document .markstream-vue h1 { font-size: 1.8em; }
+.mep-document .markstream-vue h2 {
+  font-size: 1.45em;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  padding-bottom: 0.25em;
+}
+.mep-document .markstream-vue h3 { font-size: 1.2em; }
+.mep-document .markstream-vue p,
+.mep-document .markstream-vue li { color: var(--dsw-alias-label-primary); }
+.mep-document .markstream-vue a { color: var(--dsw-alias-brand-primary); }
+.mep-document .markstream-vue blockquote {
+  border-left: 3px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  margin: 0.8em 0;
+  padding: 0.2em 1em;
+  background: var(--dsw-alias-bg-layer-1);
+  border-radius: 0 6px 6px 0;
+}
+.mep-document .markstream-vue code {
+  background: var(--dsw-alias-bg-layer-2);
+  border-radius: 4px;
+  padding: 0.15em 0.35em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+.mep-document .markstream-vue pre {
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow: auto;
+}
+.mep-document .markstream-vue pre code { background: transparent; padding: 0; }
+.mep-document .markstream-vue table {
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  display: block;
+  overflow: auto;
+  max-width: 100%;
+}
+.mep-document .markstream-vue th,
+.mep-document .markstream-vue td {
+  border: 1px solid var(--dsw-alias-border-l1);
+  padding: 6px 10px;
+}
+.mep-document .markstream-vue th {
+  background: var(--dsw-alias-bg-layer-1);
+  font-weight: 600;
+}
+.mep-document .markstream-vue hr {
+  border: none;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  margin: 1.4em 0;
+}
+.mep-document .markstream-vue img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+`

@@ -1,0 +1,312 @@
+/**
+ * Enhanced Markdown document body.
+ *
+ * The host document preview owns reading, paging, refresh, tab state and the
+ * scroll container. This component only renders the accumulated text:
+ *
+ *   source -> frontmatter split -> citation-link preprocessing
+ *          -> DSH engine (host MarkdownText + fence delegation)
+ *          -> markstream-vue engine
+ *
+ * The DSH engine is the default. Every failure of its host-primitives lookup or
+ * render falls back to markstream-vue, so a host upgrade cannot blank the pane.
+ */
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+import { useHostTheme } from './theme'
+import { extractCitationSources, splitFrontmatter } from './frontmatter'
+import { FrontmatterBox } from './frontmatterView'
+import { applyCitationLinks, rewriteLocalImages } from './textTransform'
+import { DshEngine } from './DshEngine'
+import { MarkstreamEngine } from './MarkstreamEngine'
+import { EngineErrorBoundary } from './EngineErrorBoundary'
+import { getPrimitives, getPrimitivesFailure } from './primitives'
+import { useEngine } from './preferences'
+import type { Translator } from './types'
+
+type ResourceSnapshot = { value?: { absolutePath?: string } }
+
+type DocumentBodyProps = {
+  content: { kind: string; text?: string; eof?: boolean }
+  resourceAddress: string
+  useResource: (address: string) => ResourceSnapshot
+  t: Translator
+}
+
+type HeadingItem = { level: number; title: string; element: HTMLElement }
+
+function collectHeadings(root: HTMLElement): HeadingItem[] {
+  return Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6')).map((element) => {
+    const node = element as HTMLElement
+    return {
+      level: Number(node.tagName.slice(1)),
+      title: (node.textContent ?? '').replace(/\s+/gu, ' ').trim(),
+      element: node,
+    }
+  })
+}
+
+function sameHeadings(left: HeadingItem[], right: HeadingItem[]): boolean {
+  if (left.length !== right.length) return false
+  return left.every((item, index) => (
+    item.level === right[index].level
+    && item.title === right[index].title
+    && item.element === right[index].element
+  ))
+}
+
+export function DocumentBody({ content, resourceAddress, useResource, t }: DocumentBodyProps): React.ReactElement | null {
+  const meta = useResource(resourceAddress)
+  const absolutePath = meta.value?.absolutePath
+  const text = content.kind === 'text' ? (content.text ?? '') : ''
+  const streaming = content.kind !== 'text' || content.eof !== true
+
+  const dark = useHostTheme()
+  const engine = useEngine()
+  const primitives = getPrimitives()
+  const dshAvailable = primitives !== null
+  const effectiveEngine = engine === 'dsh' && dshAvailable ? 'dsh' : 'markstream'
+
+  const frontmatter = React.useMemo(() => splitFrontmatter(text), [text])
+  const sources = React.useMemo(() => extractCitationSources(text, frontmatter), [text, frontmatter])
+  const body = frontmatter?.body ?? text
+
+  const citationTooltip = t('citation.tooltip')
+  const missingTooltip = t('citation.missing')
+  const transformed = React.useMemo(
+    () => applyCitationLinks(body, { sources, tooltip: citationTooltip, missingTooltip }),
+    [body, sources, citationTooltip, missingTooltip],
+  )
+  const baseUri = typeof document === 'undefined' ? 'http://localhost/' : document.baseURI
+  const markstreamText = React.useMemo(
+    () => rewriteLocalImages(transformed, absolutePath, baseUri),
+    [transformed, absolutePath, baseUri],
+  )
+
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const [headings, setHeadings] = React.useState<HeadingItem[]>([])
+  const [tocOpen, setTocOpen] = React.useState(false)
+  const [lightboxSrc, setLightboxSrc] = React.useState<string | null>(null)
+  const [toast, setToast] = React.useState<string | null>(null)
+  const toastTimer = React.useRef<number | null>(null)
+  const lightboxCloseRef = React.useRef<HTMLButtonElement | null>(null)
+
+  const showToast = React.useCallback((message: string) => {
+    setToast(message)
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2400)
+  }, [])
+
+  React.useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current)
+  }, [])
+
+  // Keep the outline in sync with whichever engine rendered the body.
+  React.useEffect(() => {
+    const root = contentRef.current
+    if (root === null) return
+    const collect = (): void => {
+      const next = collectHeadings(root)
+      setHeadings(previous => (sameHeadings(previous, next) ? previous : next))
+    }
+    collect()
+    const observer = new MutationObserver(collect)
+    observer.observe(root, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [effectiveEngine, transformed])
+
+  React.useEffect(() => {
+    if (headings.length === 0 && tocOpen) setTocOpen(false)
+  }, [headings.length, tocOpen])
+
+  React.useEffect(() => {
+    if (lightboxSrc === null) return
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    lightboxCloseRef.current?.focus()
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setLightboxSrc(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (previous !== null && previous.isConnected) previous.focus()
+    }
+  }, [lightboxSrc])
+
+  const jumpToHeading = React.useCallback((heading: HeadingItem): void => {
+    const element = heading.element
+    if (element.isConnected) {
+      const scroller = contentRef.current?.closest('[data-textpreview-body]') as HTMLElement | null
+      if (scroller !== null) {
+        const top = element.getBoundingClientRect().top
+          - scroller.getBoundingClientRect().top
+          + scroller.scrollTop - 44
+        scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+      } else {
+        element.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      }
+    }
+    setTocOpen(false)
+  }, [])
+
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>): void => {
+    const target = event.target instanceof Element ? event.target : null
+    if (target === null) return
+    const root = contentRef.current
+    if (root === null) return
+
+    // markstream-vue prevents the default action of its own image click while
+    // emitting no visible result, so an image must be handled before honoring
+    // defaultPrevented. Host Markdown images have no click handler of their own.
+    const image = target.closest('img')
+    if (image !== null && root.contains(image) && image.closest('a') === null) {
+      const src = image.getAttribute('src') ?? ''
+      if (src !== '') {
+        event.preventDefault()
+        setLightboxSrc(src)
+        return
+      }
+    }
+
+    if (event.defaultPrevented) return
+
+    const anchor = target.closest('a')
+    if (anchor !== null && root.contains(anchor)) {
+      const match = /dsh-citation=(\d+)/u.exec(anchor.getAttribute('href') ?? '')
+      if (match !== null) {
+        event.preventDefault()
+        event.stopPropagation()
+        const url = sources[Number(match[1]) - 1]
+        if (url !== undefined) {
+          window.open(url, '_blank', 'noopener,noreferrer')
+        } else {
+          showToast(t('citation.missing'))
+        }
+        return
+      }
+    }
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    if (event.defaultPrevented) return
+    const target = event.target
+    if (!(target instanceof HTMLImageElement)) return
+    const root = contentRef.current
+    if (root === null || !root.contains(target) || target.closest('a') !== null) return
+    const src = target.getAttribute('src') ?? ''
+    if (src === '') return
+    event.preventDefault()
+    setLightboxSrc(src)
+  }
+
+  if (content.kind !== 'text') return null
+
+  const markstreamNode = (
+    <MarkstreamEngine text={markstreamText} streaming={streaming} dark={dark} t={t} />
+  )
+  const dshFallback = (
+    <>
+      <div className="mep-engine-note" role="status">
+        {t('engine.fallback', { reason: t('engine.reason.renderError') })}
+      </div>
+      {markstreamNode}
+    </>
+  )
+  const engineNode = effectiveEngine === 'dsh'
+    ? (
+      <EngineErrorBoundary key="dsh" fallback={dshFallback}>
+        <DshEngine text={transformed} streaming={streaming} dark={dark} absolutePath={absolutePath} t={t} />
+      </EngineErrorBoundary>
+    )
+    : markstreamNode
+
+  return (
+    <div className="mep-document" data-mep-root onClick={handleClick} onKeyDown={handleKeyDown}>
+      {engine === 'dsh' && !dshAvailable
+        ? (
+          <div className="mep-engine-note" role="status">
+            {t('engine.fallback', { reason: getPrimitivesFailure() ?? t('engine.reason.unavailable') })}
+          </div>
+        )
+        : null}
+
+      {headings.length > 0
+        ? (
+          <div className="mep-toc-bar">
+            <div className="mep-toc-controls">
+              <button
+                type="button"
+                className="mep-toc-toggle"
+                aria-expanded={tocOpen}
+                aria-label={t('toc.label')}
+                onClick={() => setTocOpen(open => !open)}
+              >
+                {t('toc.label')}
+                <span aria-hidden="true">{tocOpen ? '▴' : '▾'}</span>
+              </button>
+              {tocOpen
+                ? (
+                  <nav className="mep-toc-panel" aria-label={t('toc.label')}>
+                    {headings.map((item, index) => (
+                      <button
+                        key={`${item.level}-${item.title}-${index}`}
+                        type="button"
+                        className="mep-toc-item"
+                        style={{ paddingLeft: `${6 + (item.level - 1) * 10}px` }}
+                        title={item.title}
+                        onClick={() => jumpToHeading(item)}
+                      >
+                        {item.title}
+                      </button>
+                    ))}
+                  </nav>
+                )
+                : null}
+            </div>
+          </div>
+        )
+        : null}
+
+      {frontmatter !== undefined ? <FrontmatterBox source={frontmatter.source} /> : null}
+
+      <div className="mep-content" ref={contentRef} data-mep-content>
+        {engineNode}
+      </div>
+
+      {toast !== null ? <div className="mep-toast" role="status">{toast}</div> : null}
+
+      {lightboxSrc !== null
+        ? createPortal(
+            <div
+              className="mep-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('image.dialog')}
+              onClick={() => setLightboxSrc(null)}
+            >
+              <button
+                type="button"
+                className="mep-lightbox-close"
+                ref={lightboxCloseRef}
+                aria-label={t('image.close')}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setLightboxSrc(null)
+                }}
+              >
+                ×
+              </button>
+              <img
+                className="mep-lightbox-img"
+                src={lightboxSrc}
+                alt=""
+                onClick={(event) => event.stopPropagation()}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
+    </div>
+  )
+}
