@@ -3,23 +3,23 @@
 #
 # Usage:
 #   ./scripts/publish-npm.sh              # real publish
-#   ./scripts/publish-npm.sh --dry-run    # build, test, pack, and dry-run publish
+#   ./scripts/publish-npm.sh --dry-run    # preflight, pack, and dry-run publish
 #   NPM_OTP=123456 ./scripts/publish-npm.sh   # when npm asks for a 2FA code
 #
-# The machine's ~/.npmrc points at an internal read-only mirror, so this script
-# always names the public registry and keeps the npm cache inside the workspace.
+# The default npm registry may be a read-only mirror, so this script always names
+# the public registry and keeps the npm cache inside the workspace.
 set -euo pipefail
 
 REGISTRY="https://registry.npmjs.org"
-
-export npm_config_cache="$PWD/.npm-cache"
-export npm_config_logs_dir="$PWD/.npm-cache/_logs"
-mkdir -p "$npm_config_cache"
 
 DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
 
 cd "$(dirname "$0")/.."
+
+export npm_config_cache="$PWD/.npm-cache"
+export npm_config_logs_dir="$PWD/.npm-cache/_logs"
+mkdir -p "$npm_config_cache"
 
 VERSION=$(node -p "require('./package.json').version")
 NAME=$(node -p "require('./package.json').name")
@@ -61,13 +61,12 @@ if [ "$DRY" -eq 0 ]; then
   fi
 fi
 
-echo "==> Build + test"
-npm run build
-npm test
+echo "==> Preflight"
+npm run check
 
 echo "==> Pack"
 rm -f "$TGZ"
-npm pack --registry "$REGISTRY" >/dev/null
+npm pack --ignore-scripts --registry "$REGISTRY" >/dev/null
 echo "    $(ls -la "$TGZ" | awk '{print $5}') bytes"
 
 if [ "$DRY" -eq 1 ]; then

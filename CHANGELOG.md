@@ -1,0 +1,49 @@
+# 更新日志
+
+版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)，变更记录按 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 的格式组织。
+
+## [Unreleased]
+
+## [0.1.2] - 2026-12-18
+
+### Added
+
+- 增加 `npm run check` 预检脚本（`scripts/check.mjs`），覆盖清单、`cordis.patch.yml`、导出文件、locale 元数据、详情页、README 链接、资源大小、构建产物与 `npm pack` 文件列表。
+- 增加 GitHub Actions CI（`.github/workflows/ci.yml`，Node 20 / 22 / 24）与 PR 模板。
+- 增加 `CONTRIBUTING.md`，记录开发、DSH 兼容性、发版、依赖与市场条目维护规范。
+
+### Changed
+
+- 重构 README：补充安装、使用、兼容性、排障与验证范围；将实现与发版细节移到 `CONTRIBUTING.md`。
+- 发布脚本改为执行统一预检后再打包，并在打包时跳过重复的 `prepack` 生命周期脚本。
+
+### Fixed
+
+- README 删除已失效的 `/api/dsh-diagrams/vendor/mermaid.js` 说明，仅保留实际由 Mermaid 图表插件提供的同源路径。
+- 公开文档移除本机 registry 等环境相关描述。
+- 修正 `npm view maintainers --json` 的字符串数组解析，避免误判维护者身份。
+
+### Notes
+
+- 本版本没有运行时行为变化。
+- `npm audit --omit=dev` 仍报告 1 个 low 级 KaTeX 提示；修复需要升级到 0.19.x（semver-major），需在 markstream 数学渲染人工验收后单独处理。
+
+## [0.1.1] - 2026-12-17
+
+### Added
+
+- `package.json` 增加 GitHub `repository`、`homepage`、`bugs` 元数据；README 增加仓库与问题反馈链接。
+
+### Changed
+
+- 发布脚本支持 `NPM_OTP`，并为 npm 的异步发布校验延长等待、校验 registry tarball 的 sha256。
+
+## [0.1.0] - 2026-12-17
+
+### Added
+
+- 首次发布：右侧栏 Markdown 增强预览，默认使用 DSH `MarkdownText`。
+- Mermaid、PlantUML / puml fence 渲染，带失败降级与错误提示。
+- 标题目录、`[citation:N]` 引用按钮、图片灯箱。
+- DSH 渲染与 markstream-vue 基础渲染器切换，偏好保存在本地。
+- frontmatter 字段显示、本地图片 URL 重写与宿主渲染接口失败回退。
