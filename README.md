@@ -102,7 +102,7 @@ npm install
 npm run check     # 构建 + 单元测试 + 元数据/README/打包预检
 ```
 
-贡献方式、DSH 兼容性更新、发版与 GitHub 维护规范见 [CONTRIBUTING.md](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview/blob/main/CONTRIBUTING.md)，版本记录见 [CHANGELOG.md](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview/blob/main/CHANGELOG.md)。
+贡献方式、DSH 兼容性更新、发版与 GitHub 维护规范见 [CONTRIBUTING.md](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview/blob/main/CONTRIBUTING.md)，版本记录见 [CHANGELOG.md](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview/blob/main/CHANGELOG.md)，市场条目说明见 [docs/MARKET.md](docs/MARKET.md)。
 
 仓库：[unknown3310v0/dsh-markdown-enhanced-preview](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview) · [问题反馈](https://github.com/unknown3310v0/dsh-markdown-enhanced-preview/issues)
 
