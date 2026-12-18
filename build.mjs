@@ -59,7 +59,7 @@ await build({
     'react', 'react-dom', 'react/jsx-runtime',
     '@deepseek-ai/dsh-client-ui-primitives',
     'mermaid', 'katex/dist/contrib/mhchem', 'stream-diffs/markstream',
-    '@terrastruct/d2', '@antv/infographic',
+    '@terrastruct/d2', '@antv/infographic', '@d2lang/d2',
   ],
   // `markstream-vue/index.css` is imported as text and injected into a style tag.
   loader: { '.css': 'text' },
