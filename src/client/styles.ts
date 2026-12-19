@@ -50,81 +50,108 @@ export const CSS = `
   color: var(--dsw-alias-brand-primary);
 }
 
-/* ---------- theme picker popover ---------- */
+/* ---------- theme picker popover (matches native DSH MenuSurface) ---------- */
 .mep-theme-popover {
   position: fixed;
-  z-index: 10000;
+  z-index: 1100;
+  box-sizing: border-box;
   width: 248px;
   max-height: min(420px, 70vh);
   display: flex;
   flex-direction: column;
-  padding: 8px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-overlay);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--dsw-radius-lg, 12px);
+  background: var(--dsw-menu-surface-fill, var(--dsw-alias-bg-layer-1));
+  backdrop-filter: var(--dsw-menu-backdrop-filter, none);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  box-shadow: var(--dsw-elevation-prominent, 0 10px 28px rgba(0, 0, 0, 0.24));
   font-family: var(--dsw-font, inherit);
+}
+.mep-theme-popover-native {
+  background: transparent;
+  backdrop-filter: none;
+}
+.mep-theme-header {
+  padding: 2px 2px 6px;
+}
+.mep-theme-segmented {
+  display: grid !important;
+  width: 100%;
+  box-sizing: border-box;
 }
 .mep-theme-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 2px;
   padding: 3px;
-  margin-bottom: 6px;
-  border-radius: 7px;
-  background: var(--dsw-alias-bg-layer-2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 .mep-theme-tab {
   border: 0;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 20px;
-  padding: 3px 8px;
-  border-radius: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--dsw-radius-sm, 6px);
   cursor: pointer;
 }
 .mep-theme-tab:hover { color: var(--dsw-alias-label-primary); }
 .mep-theme-tab.is-active {
-  background: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--dsw-elevation-soft, none);
 }
 .mep-theme-list {
   flex: 1 1 auto;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-right: 2px;
+  gap: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-scrollbar-bg-l2, var(--dsw-alias-border-l2)) transparent;
+}
+.mep-theme-list::-webkit-scrollbar { width: 5px; }
+.mep-theme-list::-webkit-scrollbar-track { background: transparent; }
+.mep-theme-list::-webkit-scrollbar-thumb {
+  background: var(--dsw-alias-scrollbar-bg-l2, var(--dsw-alias-border-l2));
+  border-radius: 999px;
+}
+.mep-theme-list::-webkit-scrollbar-thumb:hover {
+  background: var(--dsw-alias-scrollbar-hover-l2, var(--dsw-alias-border-l2));
+}
+.mep-theme-separator {
+  height: 1px;
+  margin: 4px 10px;
+  background: var(--dsw-alias-border-l1);
 }
 .mep-theme-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
+  min-height: 34px;
   border: 0;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 12px;
-  line-height: 18px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 6px 10px;
+  border-radius: var(--dsw-radius-md, 8px);
   text-align: left;
   cursor: pointer;
 }
 .mep-theme-item:hover,
 .mep-theme-item:focus-visible {
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
   outline: none;
-}
-.mep-theme-item.is-selected {
-  background: var(--dsw-alias-bg-layer-1);
-  font-weight: 600;
 }
 .mep-theme-swatch {
   flex: 0 0 auto;
@@ -132,17 +159,17 @@ export const CSS = `
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 22px;
-  height: 16px;
+  width: 20px;
+  height: 14px;
   border-radius: 4px;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
 }
 .mep-theme-swatch-default {
   background: linear-gradient(135deg, var(--dsw-alias-bg-base) 50%, var(--dsw-alias-bg-layer-2) 50%);
 }
 .mep-theme-swatch-dot {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 999px;
 }
 .mep-theme-name {
@@ -154,15 +181,13 @@ export const CSS = `
 }
 .mep-theme-check {
   flex: 0 0 auto;
-  color: var(--dsw-alias-brand-primary);
-  font-size: 12px;
-  line-height: 1;
+  color: var(--dsw-alias-label-primary);
 }
 .mep-theme-hint {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: 4px;
+  padding: 6px 10px 4px;
   border-top: 1px solid var(--dsw-alias-border-l1);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
   font-size: 11px;
   line-height: 16px;
   text-align: center;
