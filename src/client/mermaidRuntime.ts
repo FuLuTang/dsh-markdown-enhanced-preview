@@ -10,9 +10,12 @@ export type MermaidRuntime = {
   render: (id: string, text: string) => Promise<{ svg?: string } | string>
 }
 
-// Only the route the Mermaid diagram plugin actually serves. The former
-// `/api/dsh-diagrams/...` route is an RPC prefix and always answered 401.
-const VENDOR_URLS = ['/nebula-mermaid/vendor/mermaid.js']
+// Prefer an existing diagram plugin's route, then fall back to this plugin's
+// own same-origin route backed by `mermaid/dist/mermaid.min.js`.
+const VENDOR_URLS = [
+  '/nebula-mermaid/vendor/mermaid.js',
+  '/dsh-markdown-enhanced-preview/vendor/mermaid.js',
+]
 
 let runtimePromise: Promise<MermaidRuntime> | null = null
 
