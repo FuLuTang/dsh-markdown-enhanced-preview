@@ -103,6 +103,7 @@ export const CSS = `
   cursor: pointer;
 }
 .mep-theme-tab:hover { color: var(--dsw-alias-label-primary); }
+.mep-theme-tab:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
 .mep-theme-tab.is-active {
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
@@ -116,6 +117,12 @@ export const CSS = `
   gap: 0;
   scrollbar-width: thin;
   scrollbar-color: var(--dsw-alias-scrollbar-bg-l2, var(--dsw-alias-border-l2)) transparent;
+}
+.mep-theme-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .mep-theme-list::-webkit-scrollbar { width: 5px; }
 .mep-theme-list::-webkit-scrollbar-track { background: transparent; }

@@ -86,6 +86,7 @@ type SurfaceComponent = React.ForwardRefExoticComponent<
 >
 
 type SegmentedComponent = React.ComponentType<{
+  id: string
   value: string
   options: ReadonlyArray<{ value: string; label: string }>
   onChange: (value: string) => void
@@ -99,6 +100,7 @@ export function ThemePicker({ t }: { t: Translator }): React.ReactElement {
   const [open, setOpen] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState<ThemeMode>(hostDark ? 'dark' : 'light')
   const [coords, setCoords] = React.useState<{ top: number; right: number }>({ top: 0, right: 0 })
+  const segmentedId = React.useId()
 
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)
   const popoverRef = React.useRef<HTMLDivElement | null>(null)
@@ -122,16 +124,14 @@ export function ThemePicker({ t }: { t: Translator }): React.ReactElement {
   }, [])
 
   const toggle = React.useCallback((): void => {
-    setOpen((prev) => {
-      if (prev) {
-        clearThemePreview()
-        return false
-      }
-      setActiveTab(hostDark ? 'dark' : 'light')
-      updatePosition()
-      return true
-    })
-  }, [hostDark, updatePosition])
+    if (open) {
+      close()
+      return
+    }
+    setActiveTab(hostDark ? 'dark' : 'light')
+    updatePosition()
+    setOpen(true)
+  }, [close, hostDark, open, updatePosition])
 
   React.useEffect(() => {
     if (!open) return
@@ -168,6 +168,13 @@ export function ThemePicker({ t }: { t: Translator }): React.ReactElement {
     clearThemePreview()
   }, [])
 
+  React.useEffect(() => {
+    if (!open) return
+    const target = popoverRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?? popoverRef.current?.querySelector<HTMLElement>('[role="option"]')
+    target?.focus()
+  }, [open])
+
   const savedId = activeTab === 'dark' ? themeState.dark : themeState.light
   const items = React.useMemo(() => getThemesByMode(activeTab), [activeTab])
   const hasCustomTheme = themeState.light !== DEFAULT_THEME_ID || themeState.dark !== DEFAULT_THEME_ID
@@ -183,12 +190,47 @@ export function ThemePicker({ t }: { t: Translator }): React.ReactElement {
     setActiveTab(mode)
   }
 
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return
+    event.preventDefault()
+    const modes: readonly ThemeMode[] = ['light', 'dark']
+    const current = modes.indexOf(activeTab)
+    let nextIndex = 0
+    if (event.key === 'End') nextIndex = modes.length - 1
+    else if (event.key === 'ArrowLeft') nextIndex = (current - 1 + modes.length) % modes.length
+    else if (event.key === 'ArrowRight') nextIndex = (current + 1) % modes.length
+    const nextMode = modes[nextIndex]
+    if (nextMode === undefined) return
+    handleTabChange(nextMode)
+    document.getElementById(`${segmentedId}-${nextMode}`)?.focus()
+  }
+
+  const selectTheme = React.useCallback((id: string): void => {
+    setThemeForMode(activeTab, id)
+    setOpen(false)
+    buttonRef.current?.focus()
+  }, [activeTab])
+
+  const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
+    const options = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'))
+    if (options.length === 0) return
+    const current = options.findIndex(option => option === document.activeElement)
+    let nextIndex = 0
+    if (event.key === 'End') nextIndex = options.length - 1
+    else if (event.key === 'ArrowDown') nextIndex = current < 0 ? 0 : (current + 1) % options.length
+    else if (event.key === 'ArrowUp') nextIndex = current < 0 ? options.length - 1 : (current - 1 + options.length) % options.length
+    event.preventDefault()
+    options[nextIndex]?.focus()
+  }
+
   const popoverBody = (
     <>
       <div className="mep-theme-header">
         {SegmentedControl !== undefined
           ? (
             <SegmentedControl
+              id={segmentedId}
               value={activeTab}
               options={tabOptions}
               onChange={handleTabChange}
@@ -201,11 +243,15 @@ export function ThemePicker({ t }: { t: Translator }): React.ReactElement {
               {tabOptions.map(option => (
                 <button
                   key={option.value}
+                  id={`${segmentedId}-${option.value}`}
                   type="button"
                   role="tab"
                   aria-selected={activeTab === option.value}
+                  aria-controls={`${segmentedId}-${option.value}-panel`}
+                  tabIndex={activeTab === option.value ? 0 : -1}
                   className={`mep-theme-tab${activeTab === option.value ? ' is-active' : ''}`}
                   onClick={() => handleTabChange(option.value)}
+                  onKeyDown={handleTabKeyDown}
                 >
                   {option.label}
                 </button>
@@ -215,55 +261,57 @@ export function ThemePicker({ t }: { t: Translator }): React.ReactElement {
       </div>
 
       <div
-        className="mep-theme-list"
-        role="listbox"
-        aria-label={t(activeTab === 'light' ? 'theme.light' : 'theme.dark')}
+        className="mep-theme-panel"
+        role="tabpanel"
+        id={`${segmentedId}-${activeTab}-panel`}
+        aria-labelledby={`${segmentedId}-${activeTab}`}
       >
-        <button
-          type="button"
-          role="option"
-          aria-selected={savedId === DEFAULT_THEME_ID}
-          className="mep-theme-item"
-          onMouseEnter={() => setThemePreview(activeTab, DEFAULT_THEME_ID)}
-          onFocus={() => setThemePreview(activeTab, DEFAULT_THEME_ID)}
-          onClick={() => {
-            setThemeForMode(activeTab, DEFAULT_THEME_ID)
-            setOpen(false)
-          }}
+        <div
+          className="mep-theme-list"
+          role="listbox"
+          aria-label={t(activeTab === 'light' ? 'theme.light' : 'theme.dark')}
+          onKeyDown={handleListKeyDown}
         >
-          <ThemeSwatch theme={null} />
-          <span className="mep-theme-name">{t('theme.default')}</span>
-          {savedId === DEFAULT_THEME_ID ? <CheckIcon /> : null}
-        </button>
+          <button
+            type="button"
+            role="option"
+            aria-selected={savedId === DEFAULT_THEME_ID}
+            className="mep-theme-item"
+            onMouseEnter={() => setThemePreview(activeTab, DEFAULT_THEME_ID)}
+            onFocus={() => setThemePreview(activeTab, DEFAULT_THEME_ID)}
+            onClick={() => selectTheme(DEFAULT_THEME_ID)}
+          >
+            <ThemeSwatch theme={null} />
+            <span className="mep-theme-name">{t('theme.default')}</span>
+            {savedId === DEFAULT_THEME_ID ? <CheckIcon /> : null}
+          </button>
 
-        <div className="mep-theme-separator" role="separator" />
+          <div className="mep-theme-separator" role="separator" />
 
-        {items.map((theme) => {
-          const selected = savedId === theme.id
-          return (
-            <button
-              key={theme.id}
-              type="button"
-              role="option"
-              aria-selected={selected}
-              data-mep-theme-option={theme.id}
-              className="mep-theme-item"
-              onMouseEnter={() => setThemePreview(activeTab, theme.id)}
-              onFocus={() => setThemePreview(activeTab, theme.id)}
-              onClick={() => {
-                setThemeForMode(activeTab, theme.id)
-                setOpen(false)
-              }}
-            >
-              <ThemeSwatch theme={theme} />
-              <span className="mep-theme-name">{theme.name}</span>
-              {selected ? <CheckIcon /> : null}
-            </button>
-          )
-        })}
+          {items.map((theme) => {
+            const selected = savedId === theme.id
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                data-mep-theme-option={theme.id}
+                className="mep-theme-item"
+                onMouseEnter={() => setThemePreview(activeTab, theme.id)}
+                onFocus={() => setThemePreview(activeTab, theme.id)}
+                onClick={() => selectTheme(theme.id)}
+              >
+                <ThemeSwatch theme={theme} />
+                <span className="mep-theme-name">{theme.name}</span>
+                {selected ? <CheckIcon /> : null}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="mep-theme-hint">{t('theme.hint')}</div>
       </div>
-
-      <div className="mep-theme-hint">{t('theme.hint')}</div>
     </>
   )
 
