@@ -36,14 +36,14 @@ dsh plugin --profile <profile> add /path/to/dsh-markdown-enhanced-preview
 ## 代码地图
 
 ```
-src/index.ts                  Host 半：只声明插件身份
+src/index.ts                  Host 半：插件身份 + 同源 Mermaid 兜底路由
 src/client/index.tsx          注册 documentPreviews、正文与工具栏
 src/client/DocumentBody.tsx   frontmatter / 引擎切换 / 目录 / 灯箱 / 点击处理
 src/client/DocumentActions.tsx 工具栏基础渲染器切换
 src/client/DshEngine.tsx      宿主 MarkdownText + renderCode 委托
 src/client/MarkstreamEngine.tsx / vueHost.ts  markstream-vue 的 React 桥接
 src/client/MermaidBlock.tsx / PlantUmlBlock.tsx  图表 fence 渲染
-src/client/mermaidRuntime.ts  共享 Mermaid 运行时加载
+src/client/mermaidRuntime.ts  共享 Mermaid 运行时加载（含本插件同源兜底）
 src/client/plantumlSource.ts  PlantUML 字体注入
 src/client/primitives.ts      运行时读取宿主 Markdown 导出
 src/client/frontmatter.ts / frontmatterFields.ts / frontmatterView.tsx
@@ -68,6 +68,7 @@ locale/                       插件标题、描述、详情页声明
 - 正文接收宿主传入的 `content`、`resourceAddress`、`useResource`；文件读取、分页、刷新、tab 与滚动容器由宿主文档预览负责。
 - 宿主 Markdown 能力通过 `dsh.client.inject` 声明，并在运行时从页面模块表读取 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`、`MarkdownDelegateProvider`、`FenceCodeBlock`、`FenceMathBlock`。不要静态 import 宿主 Client 包，也不要复制一份 React。
 - 主题选择器优先复用宿主 primitives 的 `MenuSurface` 与 `SegmentedControl`；使用时必须提供稳定的 `id` 并正确关联 tab / tabpanel，其它环境使用内置降级控件。主题 CSS 必须限定在 `.mep-document[data-mep-root][data-mep-theme]` 作用域内，不污染宿主界面。
+- Host 半在 `webServer` 可用时注册精确路由 `/dsh-markdown-enhanced-preview/vendor/mermaid.js`，只接受 GET/HEAD，并通过 effect 随插件卸载清理。客户端优先复用 `window.mermaid` 或 `/nebula-mermaid/vendor/mermaid.js`，最后才请求本插件路由；路由改动需同步客户端 URL 常量并保留 `apply()` 测试。运行时文件从 `mermaid/dist/mermaid.min.js` 读取，不要打进 `lib/client.js`。
 - 图标、详情页、locale 的约束见[文档规范](#文档规范)；`npm run check` 会检查其中可机械验证的部分。
 
 ## 测试与人工验收
@@ -77,6 +78,7 @@ locale/                       插件标题、描述、详情页声明
 - 测试位于 `test/*.test.ts`，使用 `node:test`；`scripts/test.mjs` 用 esbuild 打包后运行。
 - 纯逻辑改动必须补回归测试，尤其是 frontmatter 拆分、引用来源提取、citation 链接化、本地图片 URL、PlantUML 字体注入等模块。
 - 主题数据与 `buildThemeCss` 的改动需要验证全部主题的色板值、唯一 id、作用域 CSS 与偏好优先级。
+- Host 路由改动需要覆盖 GET/HEAD、gzip、ETag/304、405，以及 `apply()` 对 `webServer` 的注入注册与清理。
 - `npm run check` 还会验证：清单字段与导出文件、`cordis.patch.yml` 行、locale 元数据与详情页、README 相对文件链接、图标/图片限制、构建产物标记，以及 `npm pack` 的实际文件列表。
 
 ### 手工界面验收（发版前）
@@ -85,6 +87,7 @@ locale/                       插件标题、描述、详情页声明
 
 - 打开 `.md` / `.markdown` 文件时默认查看器是 **Markdown（增强）**，内置 Markdown 仍可切换；
 - Mermaid、PlantUML 正常渲染；缺失运行时/代理时显示源码与可理解的错误；
+- 未安装 Mermaid 插件时能通过本插件同源兜底加载 Mermaid；安装了 Mermaid 插件时优先使用其运行时；全部不可用时保留源码并显示原因；
 - 标题目录在初始渲染、流式更新和切换基础渲染器后都能跳转到正确标题；
 - Citation 来源来自 frontmatter 与文末引用章节，缺失来源时有提示；
 - 图片灯箱可用，`Esc` 可关闭并恢复焦点；
@@ -156,7 +159,8 @@ NPM_OTP=123456 ./scripts/publish-npm.sh   # 账号要求 2FA 时传入一次性�
 ## 依赖与安全
 
 - 添加依赖前确认必要性；运行时依赖尽量精简。依赖变更后重新构建并运行 `npm run check`，检查 `npm pack` 体积。
-- 用 `npm audit --omit=dev` 检查生产依赖。当前仍有 1 个 low 级 KaTeX 提示（修复需升级到 0.19.x，属 semver-major）；升级必须连同 markstream 模式的数学渲染人工验收一起做，并单独发版。
+- 用 `npm audit --omit=dev` 检查生产依赖；当前基线应无 high/critical 问题。依赖升级（包括 KaTeX 等 major 变更）需单独验证并记录在 CHANGELOG。
+- `mermaid` 仅用于 Host 同源兜底路由，不打入 `lib/client.js`；升级后需确认 `dist/mermaid.min.js` 存在、客户端能取得全局 `mermaid`，并跑路由测试。与其它 Mermaid 插件共存时注意不同 major 版本通过 `window.mermaid` 全局复用的兼容性。
 - 图表运行时只使用同源资源；不要改成 CDN 或未经审查的远程地址。失败必须保留源码并显示原因。
 - 不要记录用户文档内容、URL 参数或其他敏感信息；安全问题的报告请直接联系维护者，不要公开贴凭据。
 

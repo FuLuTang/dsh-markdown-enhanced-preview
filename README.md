@@ -37,7 +37,7 @@ dsh plugin --profile <profile> add /path/to/dsh-markdown-enhanced-preview
 ### 功能
 
 - **默认 DSH 渲染**：正文使用宿主 `MarkdownText`，GFM、KaTeX、代码高亮、frontmatter 与本地图片解析与内置 Markdown 预览一致。
-- **图表 fence**：`mermaid` 与 `plantuml` / `puml` 代码块渲染成图；不使用 CDN，失败时显示源码和原因。
+- **图表 fence**：`mermaid` 与 `plantuml` / `puml` 代码块渲染成图；Mermaid 在没有可用宿主/插件运行时时会使用插件自带的同源兜底；不使用 CDN，失败时显示源码和原因。
 - **标题目录**：预览顶部提供可展开的目录，点击跳转到对应标题。
 - **Citation 按钮**：`[citation:N]` 渲染为圆圈引用按钮，点击打开来源。
 - **图片灯箱**：点击独立图片放大查看，`Esc` 关闭并返回原焦点。
@@ -74,9 +74,9 @@ frontmatter 中的 `citations` / `sources` / `references` / `citation` 可以是
 |---|---|
 | DSH | `engines.dsh` 为 `^0.3.0-rc.3`；已在 DSH 0.3.0-rc.3 与 0.3.0-rc.4 上验证装载与 Client 插槽注册。DSH 0.4 未验证，manifest 暂不接受。 |
 | Node | `engines.node` 为 `>=20`；CI 使用 Node 20 / 22 / 24。 |
-| 运行面 | DSH Web 右侧栏文档预览；不添加工具、CLI 或后台服务。 |
+| 运行面 | DSH Web 右侧栏文档预览；不添加工具或 CLI。Host 半在现有 `webServer` 上注册一条只读的 Mermaid 静态资源路由。 |
 
-- **Mermaid**：优先复用页面已有的 `window.mermaid`；否则加载同源 `/nebula-mermaid/vendor/mermaid.js`（由 Mermaid 图表插件提供）。均不可用时显示源码与原因。
+- **Mermaid**：优先复用页面已有的 `window.mermaid`；否则尝试同源 `/nebula-mermaid/vendor/mermaid.js`（由 Mermaid 图表插件提供）；再失败则请求本插件的同源兜底 `/dsh-markdown-enhanced-preview/vendor/mermaid.js`，运行时来自 `mermaid` 依赖，不打进 `lib/client.js`。全部不可用时显示源码与原因，不使用 CDN。
 - **PlantUML**：使用同源 `/nebula-plantuml/render`（POST `{ encoded: base64 }`），需要 PlantUML 代理已启用。默认注入中文字体，作者显式写入 `skinparam defaultFontName` 时不覆盖；代理未启用时会提示设置 `NEBULA_PLANTUML_URL`。
 - **宿主渲染接口**：运行时从页面模块表读取 `@deepseek-ai/dsh-client-ui-primitives` 的 `MarkdownText`、`MarkdownDelegateProvider`、`FenceCodeBlock`、`FenceMathBlock`；`dsh.client.inject` 已声明该依赖。取不到导出或渲染抛错时自动回退到 markstream-vue。
 
@@ -96,7 +96,7 @@ frontmatter 中的 `citations` / `sources` / `references` / `citation` 可以是
 ## 排障
 
 - **查看器里没有「Markdown（增强）」**：确认插件已启用、DSH 版本满足 `engines.dsh`，然后重载窗口。
-- **Mermaid / PlantUML 显示源码和错误**：确认对应图表插件或 PlantUML 代理已启用；错误文案会说明缺失的运行时或代理。
+- **Mermaid / PlantUML 显示源码和错误**：Mermaid 已自带同源兜底；仍失败时确认依赖安装完整（`npm install` 会安装 `mermaid`），如果同时安装了 Mermaid 图表插件，检查其 `/nebula-mermaid/vendor/mermaid.js` 路由。PlantUML 需要 PlantUML 代理。错误文案会给出缺失项。
 - **刚发版后安装到旧版本**：某些 pnpm 配置会跳过发布不足 24 小时的版本；可显式指定版本，例如 `dsh plugin --profile <profile> add dsh-markdown-enhanced-preview@0.1.2`。
 - **DSH 渲染器不可用**：界面会提示回退到 markstream-vue；请附上 DSH 版本与提示文案提 issue。
 
