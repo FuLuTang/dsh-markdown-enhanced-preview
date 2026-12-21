@@ -18,6 +18,8 @@ test('imports all One Markdown light and dark themes with unique ids', () => {
 
   const ids = new Set(THEMES.map(theme => theme.id))
   assert.equal(ids.size, THEMES.length)
+  const names = new Set(THEMES.map(theme => theme.name))
+  assert.equal(names.size, THEMES.length)
   assert.ok(!ids.has(DEFAULT_THEME_ID))
 
   for (const theme of THEMES) {
@@ -51,6 +53,18 @@ test('buildThemeCss scopes rules strictly to the preview container', () => {
   assert.ok(css.includes(dracula.palette.link))
   assert.ok(css.includes('--dsw-alias-bg-base:'))
   assert.ok(!css.includes('html,body'))
+})
+
+test('all themes have valid palette values and scoped CSS', () => {
+  for (const theme of THEMES) {
+    for (const [key, value] of Object.entries(theme.palette)) {
+      assert.match(value, value === '' ? /^$/u : /^#[0-9a-fA-F]{6}$/u, `${theme.id}.${key}`)
+    }
+    const css = buildThemeCss(theme)
+    assert.ok(css.includes(`.mep-document[data-mep-root][data-mep-theme="${theme.id}"]`))
+    assert.ok(css.includes(`[data-textpreview-body]:has(.mep-document[data-mep-root][data-mep-theme="${theme.id}"])`))
+    assert.ok(!css.includes('html,body'))
+  }
 })
 
 test('resolveEffectiveThemeId prioritizes transient hover preview over saved choices', () => {
