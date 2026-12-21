@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- Mermaid 运行时增加同源兜底路由 `/dsh-markdown-enhanced-preview/vendor/mermaid.js`，运行时来自 `mermaid` 依赖；客户端继续优先使用页面或 Mermaid 图表插件的运行时。
+- 增加 `apply()` 路由注册测试与真实 Mermaid 资源加载测试。
+
+### Changed
+
+- 更新 README、CONTRIBUTING 与 `locale` 元数据中的 Mermaid 兜底、依赖和排障说明。
+
 ## [0.1.2] - 2026-12-18
 
 ### Added
