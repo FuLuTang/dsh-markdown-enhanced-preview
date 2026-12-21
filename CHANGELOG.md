@@ -4,13 +4,19 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Added
 
 - Mermaid 运行时增加同源兜底路由 `/dsh-markdown-enhanced-preview/vendor/mermaid.js`，运行时来自 `mermaid` 依赖；客户端继续优先使用页面或 Mermaid 图表插件的运行时。
 - 增加 `apply()` 路由注册测试与真实 Mermaid 资源加载测试。
+- 新增 `mermaid` 运行时依赖（仅 Host 同源兜底路由使用，不打入客户端 bundle）。
+- 补充插件市场说明（`docs/MARKET.md`）、Issue 模板、Dependabot 配置与 `SECURITY.md`。
 
 ### Changed
 
+- 依赖升级：`katex` 0.16.47 → 0.19.1，`markstream-vue` 2.0.37 → 2.0.38，`esbuild` 0.24.2 → 0.28.2，`react` / `react-dom` 18.3.1 → 19.3.1。
+- 兼容 markstream-vue 2.0.38 的 D2 可选导入，并同步升级 `react-dom` 以匹配 React 19。
 - 更新 README、CONTRIBUTING 与 `locale` 元数据中的 Mermaid 兜底、依赖和排障说明。
 
 ## [0.1.2] - 2026-12-18
