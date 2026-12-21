@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync } from 'node:zlib'
-import { MERMAID_ROUTE_PATH, serveMermaidAsset } from '../src/index'
+import { apply, MERMAID_ROUTE_PATH, serveMermaidAsset } from '../src/index'
 
 function mockReq(method: string, headers: Record<string, string> = {}): IncomingMessage {
   return { method, headers, url: MERMAID_ROUTE_PATH } as unknown as IncomingMessage
@@ -77,4 +77,60 @@ test('serveMermaidAsset serves raw, gzipped, 304, HEAD, and rejects non-GET', as
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('apply registers an exact Mermaid route through webServer and cleans it up', async () => {
+  type RegisteredRoute = {
+    kind: string
+    path: string
+    handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
+  }
+  const cleanups: Array<() => void> = []
+  let injected: string[] | undefined
+  let registered: RegisteredRoute | undefined
+  let disposed = false
+  const webServer = {
+    register(route: RegisteredRoute): () => void {
+      registered = route
+      return () => { disposed = true }
+    },
+  }
+  const webCtx = {
+    reflect: { get: (name: string) => (name === 'webServer' ? webServer : undefined) },
+    effect: (fn: () => void | (() => void)): void => {
+      const cleanup = fn()
+      if (typeof cleanup === 'function') cleanups.push(cleanup)
+    },
+  }
+  const ctx = {
+    inject(services: string[], callback: (ctx: typeof webCtx) => void) {
+      injected = services
+      callback(webCtx)
+    },
+  }
+
+  apply(ctx as unknown as Parameters<typeof apply>[0])
+
+  assert.deepEqual(injected, ['webServer'])
+  assert.equal(registered?.kind, 'exact')
+  assert.equal(registered?.path, MERMAID_ROUTE_PATH)
+  assert.equal(typeof registered?.handler, 'function')
+  assert.equal(cleanups.length, 1)
+
+  const post = mockRes()
+  await registered!.handler(mockReq('POST'), post.res)
+  assert.equal(post.status, 405)
+
+  cleanups[0]?.()
+  assert.equal(disposed, true)
+})
+
+test('serveMermaidAsset resolves the installed Mermaid runtime', async () => {
+  const response = mockRes()
+  await serveMermaidAsset(mockReq('GET'), response.res)
+  assert.equal(response.status, 200)
+  assert.equal(response.headers['content-type'], 'text/javascript; charset=utf-8')
+  assert.equal(response.headers['content-length'], response.body.length)
+  assert.ok(response.body.length > 100_000)
+  assert.match(response.body.toString('utf8'), /mermaid/u)
 })
